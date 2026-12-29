@@ -16,6 +16,14 @@ document.addEventListener('mousemove', (e) => {
   if (lastXY && xy !== lastXY) mouseMoved = true;
   lastXY = xy;
 });
+// Alt+Tab with Alt still down: letting go opens the highlighted row, so only the keyboard moves the
+// highlight and the mouse picks by clicking. Follows main's altSession: open, cycle and search below.
+let altSession = false;
+function hoverRow(r) {
+  if (altSession || !mouseMoved || sel === r.key) return;
+  sel = r.key;
+  markSel();
+}
 
 // Most recently used first (main's activation history); a window it never saw sorts last.
 const rank = (hwnd) => { const i = (model.recent || []).indexOf(hwnd); return i < 0 ? 1e9 : i; };
@@ -154,7 +162,7 @@ function layoutRowEl(r) {
   el.append(icon, text);
   el.title = 'Brings back the whole split screen';
   el.onclick = () => { sel = r.key; go(r); };
-  el.onmousemove = () => { if (mouseMoved && sel !== r.key) { sel = r.key; markSel(); } };
+  el.onmousemove = () => hoverRow(r);
   el.dataset.key = r.key;
   return el;
 }
@@ -187,7 +195,7 @@ function rowEl(r) {
     else if (r.app.pinged) el.append(h('span', 'dot'));
   }
   el.onclick = (e) => { if (e.target.closest('input')) return; sel = r.key; go(r); };
-  el.onmousemove = () => { if (mouseMoved && sel !== r.key) { sel = r.key; markSel(); } };
+  el.onmousemove = () => hoverRow(r);
   el.oncontextmenu = (e) => {
     e.preventDefault();
     cubby.send('context', { ...appInfo(r), hwnd: r.win && r.kind !== 'multi' ? r.win.hwnd : 0 });
@@ -226,7 +234,7 @@ function renderMusic() {
   $music.classList.toggle('sel', r.key === sel);
   $music.classList.toggle('dim', !isMatch(r));
   $music.classList.toggle('armed', r.key === armed);
-  $music.onmousemove = () => { if (mouseMoved && sel !== r.key) { sel = r.key; markSel(); } };
+  $music.onmousemove = () => hoverRow(r);
   $music.append(iconEl(m.id, m.name, model.icons, model.tints));
   const now = h('div', 'now');
   const [artist, ...song] = (m.nowPlaying || '').split(' - ');
@@ -408,6 +416,7 @@ cubby.on('open', (m) => {
   $filter.value = '';
   mouseMoved = false;
   lastXY = null;
+  altSession = !!m.altSession;
   sel = `w:${foreground}`; // start on "you are here"
   setHints(m.altSession);
   // Held invisible until the window is on screen ('shown'), so the whole animation is seen.
@@ -454,7 +463,7 @@ cubby.on('blank', () => {
 // Alt released during an Alt+Tab session: switch to the highlighted app.
 cubby.on('alt-up', goSelected);
 // Alt+~ (also mid-Alt+Tab): stay open for typing.
-cubby.on('search', () => { setHints(false); $filter.focus(); });
+cubby.on('search', () => { altSession = false; setHints(false); $filter.focus(); });
 
 // Key labels come from config (model.keys, e.g. switch "Alt+Tab", search "Alt+~").
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -474,7 +483,7 @@ function setHints(alt) {
   if (!$close.classList.contains('armed')) $close.querySelector('.label').textContent = closeLabel();
 }
 cubby.on('model', (m) => { model = { ...m, foreground }; if (rendersHeld()) pendingRender = true; else render(); });
-cubby.on('cycle', (d) => cycle(d));
+cubby.on('cycle', (d) => { altSession = true; cycle(d); }); // the switch key, so Alt is down
 
 // =====================================================================================
 // Editing groups (docs/05-drag-to-group.md): drag apps between groups, keyboard moves, inline

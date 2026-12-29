@@ -67,6 +67,7 @@ header { display: flex; align-items: center; gap: 14px; padding: 14px 16px; bord
 
 footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 16px; border-top: 1px solid var(--line); }
 #music { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 1 auto; padding: 5px 8px; margin-left: -9px; border: 1px solid transparent; border-radius: 12px; }
+#music:hover { background: rgba(255, 255, 255, 0.05); }
 #music.sel { background: var(--accent-soft); border-color: var(--accent); }
 #music .now { min-width: 0; cursor: pointer; }
 #music .now .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
