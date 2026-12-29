@@ -17,7 +17,7 @@ document.addEventListener('mousemove', (e) => {
   lastXY = xy;
 });
 // Alt+Tab with Alt still down: letting go opens the highlighted row, so only the keyboard moves the
-// highlight and the mouse picks by clicking. Follows main's altSession: open, cycle and search below.
+// highlight and the mouse picks by clicking. Follows main's altSession: open, cycle, alt-up and search below.
 let altSession = false;
 function hoverRow(r) {
   if (altSession || !mouseMoved || sel === r.key) return;
@@ -460,8 +460,9 @@ cubby.on('blank', () => {
   $panel.style.opacity = '0';
   requestAnimationFrame(() => requestAnimationFrame(() => cubby.send('blanked')));
 });
-// Alt released during an Alt+Tab session: switch to the highlighted app.
-cubby.on('alt-up', goSelected);
+// Alt released during an Alt+Tab session: switch to the highlighted app. The session ends here, as in
+// main, so a tray that stays open (nothing to open, or that window is gone) follows the mouse again.
+cubby.on('alt-up', () => { altSession = false; goSelected(); });
 // Alt+~ (also mid-Alt+Tab): stay open for typing.
 cubby.on('search', () => { altSession = false; setHints(false); $filter.focus(); });
 

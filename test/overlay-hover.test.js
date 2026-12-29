@@ -165,6 +165,13 @@ test('searching, with no Alt to let go of: hovering still moves the highlight (h
   assert.deepStrictEqual(switched.selected(), ['w:3']);
 });
 
+test('once Alt is let go the session is over: in a tray that stays open, hovering moves the highlight again', () => {
+  const tray = openTray({ altSession: true });
+  tray.main('alt-up'); // main ends its session here too; the tray stays up when that window is gone
+  tray.hover('w:3');
+  assert.deepStrictEqual(tray.selected(), ['w:3']);
+});
+
 test('hovered and selected look different, for rows and the music strip', () => {
   const css = src('overlay.css');
   const style = (selector) => css.split('\n').find((l) => l.startsWith(`${selector} {`))?.slice(selector.length).trim();
